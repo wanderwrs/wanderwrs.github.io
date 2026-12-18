@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Wanderers.小石头的综合管理：道桥算典微信小程序云端权限管理台（版本授权 / 兑换码 / 通告栏 / 升级申请审核），凭账号与动态口令访问。">
+<meta name="theme-color" content="#FAF6EC">
+<title>Wanderers.小石头 · 综合管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231F7A5C'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23FAF6EC' font-family='PingFang SC, Microsoft YaHei, sans-serif'%3E石%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    --paper: #FAF6EC;
+    --paper-2: #F4EFE2;
+    --ink: #23302A;
+    --ink-2: #5C6B62;
+    --line: #E7E1D2;
+    --accent: #1F7A5C;
+    --accent-deep: #155C44;
+    --sky: #4E9FCB;
+    --sky-deep: #337FA9;
+    --chip: #F1ECDE;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+    --sans: -apple-system, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Noto Sans SC", "Segoe UI", sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--sans);
+    background:
+      radial-gradient(720px 420px at 8% -4%, rgba(31, 122, 92, 0.07), transparent 62%),
+      radial-gradient(780px 480px at 97% 103%, rgba(78, 159, 203, 0.09), transparent 62%),
+      var(--paper);
+    color: var(--ink);
+    line-height: 1.75;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(78, 159, 203, 0.25); }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-deep); text-decoration: underline; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+  .topbar { position: sticky; top: 0; z-index: 20; background: var(--glass); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: linear-gradient(90deg, var(--accent), var(--sky)); opacity: 0.5; }
+  .topbar-inner { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .brand { font-family: var(--mono); font-size: 0.92rem; font-weight: 600; color: var(--ink); letter-spacing: 0.02em; }
+  .brand .dot { color: var(--accent); }
+  .nav-links { display: flex; gap: 22px; align-items: center; }
+  .nav-links a { color: var(--ink-2); font-size: 0.9rem; }
+  .nav-links a:hover { color: var(--accent); text-decoration: none; }
+  .nav-links a.num::before { content: attr(data-n); font-family: var(--mono); font-size: 0.72rem; color: var(--accent); margin-right: 4px; }
+  .nav-github { font-family: var(--mono); font-size: 0.85rem; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; color: var(--ink); background: var(--panel); transition: border-color 0.2s, color 0.2s; }
+  .nav-github:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+
+  .nav-drop { position: relative; }
+  .nav-drop-btn {
+    appearance: none; background: none; border: none; cursor: pointer;
+    font-family: inherit; font-size: 0.9rem; color: var(--ink-2);
+    display: flex; align-items: center; gap: 5px; padding: 0;
+  }
+  .nav-drop-btn .n { font-family: var(--mono); font-size: 0.72rem; color: var(--accent); margin-right: 2px; }
+  .nav-drop-btn:hover { color: var(--accent); }
+  .nav-drop-btn .caret { font-size: 0.62rem; transition: transform 0.2s; }
+  .nav-drop.open .nav-drop-btn { color: var(--accent); }
+  .nav-drop.open .caret { transform: rotate(180deg); }
+  .nav-drop-menu {
+    position: absolute; top: calc(100% + 12px); right: 0; min-width: 176px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
+    box-shadow: 0 12px 26px rgba(35, 48, 42, 0.12); padding: 7px;
+    display: none; flex-direction: column; gap: 2px; z-index: 30;
+  }
+  .nav-drop-menu::before { content: ''; position: absolute; top: -12px; left: 0; right: 0; height: 12px; }
+  .nav-drop.open .nav-drop-menu { display: flex; }
+  .nav-drop-menu a { padding: 7px 12px; border-radius: 6px; font-size: 0.9rem; color: var(--ink-2); }
+  .nav-drop-menu a:hover { background: var(--chip); color: var(--accent); text-decoration: none; }
+  .nav-drop-menu a.num::before { content: attr(data-n); font-family: var(--mono); font-size: 0.72rem; color: var(--accent); margin-right: 4px; }
+  .nav-drop-menu a.here { color: var(--accent); font-weight: 600; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 30px; }
+  .sec-head::after { content: ''; order: 2; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent 82%); }
+  .sec-head .no { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); }
+  .sec-head h2 { font-size: 1.35rem; font-weight: 700; letter-spacing: 0.02em; }
+  .works-lead { margin: -4px 0 24px; font-size: 0.9rem; color: var(--ink-2); }
+
+  .chip { font-family: var(--mono); font-size: 0.76rem; color: var(--ink-2); background: var(--chip); border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; }
+  .chip b { color: var(--accent); font-weight: 600; }
+
+  /* ---------- 访问闸（登录） ---------- */
+  .gate {
+    max-width: 460px;
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background:
+      radial-gradient(420px 240px at 16% 0%, rgba(31, 122, 92, 0.10), transparent 64%),
+      var(--panel);
+    padding: 36px 34px 30px;
+  }
+  .gate h3 { font-size: 1.12rem; font-weight: 700; margin-bottom: 6px; }
+  .gate .gate-sub { font-size: 0.86rem; color: var(--ink-2); margin-bottom: 22px; }
+  .gate label { display: block; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; color: var(--ink-2); margin: 14px 0 5px; }
+  .gate input {
+    width: 100%;
+    font: inherit;
+    font-size: 0.94rem;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--paper);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .gate input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 122, 92, 0.12); }
+  .gate .code-row { display: flex; gap: 10px; }
+  .gate .code-row input { letter-spacing: 0.3em; font-family: var(--mono); }
+  .gate .btn-login {
+    display: block; width: 100%;
+    margin-top: 22px;
+    font: inherit; font-size: 0.95rem; font-weight: 600;
+    padding: 10px 0;
+    border: 1px solid var(--ink);
+    border-radius: 8px;
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  .gate .btn-login:hover { background: var(--accent-deep); border-color: var(--accent-deep); }
+  .gate .btn-login[disabled] { opacity: 0.5; cursor: not-allowed; }
+  .gate .gate-err { min-height: 20px; margin-top: 12px; font-size: 0.84rem; color: #C53030; }
+  .gate .gate-note { margin-top: 14px; font-size: 0.74rem; color: var(--ink-2); opacity: 0.8; }
+
+  /* ---------- 权限管理台（解锁后） ---------- */
+  .adm .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(35, 48, 42, 0.06); }
+  .adm .card h2 { font-size: 0.98rem; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
+  .adm label { display: inline-block; font-size: 0.82rem; color: var(--ink-2); margin: 8px 10px 4px 0; }
+  .adm input, .adm select, .adm textarea {
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+    font: inherit; font-size: 0.88rem; background: var(--paper); color: var(--ink);
+  }
+  .adm input:focus, .adm select:focus, .adm textarea:focus { outline: none; border-color: var(--accent); }
+  .adm textarea { width: 100%; min-height: 90px; font-family: var(--mono); font-size: 0.82rem; }
+  .adm button {
+    border: none; border-radius: 7px; padding: 8px 16px;
+    font: inherit; font-size: 0.86rem; font-weight: 600; cursor: pointer;
+    margin: 8px 6px 0 0; background: var(--accent); color: #fff;
+    transition: background 0.2s;
+  }
+  .adm button:hover { background: var(--accent-deep); }
+  .adm button.ghost { background: var(--chip); color: var(--ink); border: 1px solid var(--line); font-weight: 400; }
+  .adm button.ghost:hover { color: var(--accent); border-color: var(--accent); background: var(--panel); }
+  .adm button.danger { background: #C0392B; }
+  .adm button.danger:hover { background: #A93226; }
+  .adm button:disabled { opacity: .5; cursor: not-allowed; }
+  .adm .row { display: flex; flex-wrap: wrap; align-items: center; }
+  .adm .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .adm .kv { font-size: 0.86rem; color: var(--ink); line-height: 1.8; }
+  .adm .hint { font-size: 0.78rem; color: var(--ink-2); margin-top: 6px; }
+  .adm table { border-collapse: collapse; width: 100%; font-size: 0.8rem; margin-top: 8px; }
+  .adm th, .adm td { border: 1px solid var(--line); padding: 6px 9px; text-align: left; }
+  .adm th { background: var(--chip); color: var(--ink-2); font-family: var(--mono); font-weight: 600; }
+  .adm #log {
+    font-family: var(--mono); font-size: 0.78rem;
+    background: #1A2220; color: #CFE0D6;
+    border: 1px solid var(--line);
+    border-radius: 10px; padding: 14px;
+    max-height: 280px; overflow-y: auto; white-space: pre-wrap;
+  }
+  .adm .ok { color: #58C08A; } .adm .err { color: #E67E5A; }
+
+  /* 退出登录 */
+  .adm-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+  .btn-logout {
+    font-family: var(--mono); font-size: 0.8rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--chip);
+    color: var(--ink-2); padding: 5px 16px; transition: all 0.2s;
+  }
+  .btn-logout:hover { color: #C53030; border-color: #C53030; background: var(--panel); }
+
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+  @media (max-width: 720px) {
+    .nav-links a:not(.keep) { display: none; }
+    .nav-drop { display: none; }
+    .gate { padding: 28px 22px 24px; }
+    .adm .grid3 { grid-template-columns: 1fr; }
+  }
+  .site-footer { border-top: 1px solid var(--line); padding: 30px 0 40px; color: var(--ink-2); font-size: 0.88rem; }
+</style>
+<script>
+/* 主题预载（防闪烁）：本地记忆 > 系统偏好（wx-enhance） */
+(function(){try{var t=localStorage.getItem('wxTheme');if(t!=='dark'&&t!=='light'){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();
+</script>
+<style>
+/* ===== 夜航主题 · 全站增强 ===== */
+:root { --panel: #fff; --glass: rgba(250, 246, 236, 0.92); }
+html[data-theme="dark"] {
+  --paper: #141F1A;
+  --paper-2: #1A2721;
+  --ink: #D8E1DB;
+  --ink-2: #93A49A;
+  --line: #2C3A32;
+  --accent: #3BA37F;
+  --accent-deep: #7BCBA8;
+  --sky: #7CBBD9;
+  --chip: #203028;
+  --panel: #1B2721;
+  --glass: rgba(20, 31, 26, 0.92);
+  color-scheme: dark;
+}
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(720px 420px at 8% -4%, rgba(59, 163, 127, 0.09), transparent 62%),
+    radial-gradient(780px 480px at 97% 103%, rgba(124, 187, 217, 0.08), transparent 62%),
+    var(--paper);
+}
+html[data-theme="dark"] .adm .card,
+html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+/* 主题按钮 */
+.theme-btn {
+  appearance: none; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel); color: var(--ink);
+  font-family: var(--mono); font-size: 0.9rem; line-height: 1;
+  width: 30px; height: 30px; cursor: pointer; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: border-color 0.2s, color 0.2s;
+}
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+/* 阅读进度条 */
+.read-progress {
+  position: fixed; top: 0; left: 0; z-index: 200;
+  width: 0; height: 2px; border-radius: 0 2px 2px 0;
+  background: linear-gradient(90deg, var(--accent), var(--sky));
+  pointer-events: none;
+}
+/* 返回顶部 */
+.back-top {
+  position: fixed; right: 26px; bottom: 26px; z-index: 90;
+  width: 42px; height: 42px; border-radius: 50%;
+  border: 1px solid var(--line); background: var(--panel);
+  color: var(--ink-2); font-family: var(--mono); font-size: 1.1rem; cursor: pointer;
+  box-shadow: 0 8px 18px rgba(35, 48, 42, 0.16);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity 0.25s, transform 0.25s, color 0.2s, border-color 0.2s;
+}
+.back-top.show { opacity: 1; pointer-events: auto; transform: none; }
+.back-top:hover { color: var(--accent); border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="index.html">wanderers<span class="dot">.</span>小石头</a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="index.html#about" class="num" data-n="01">关于</a>
+      <a href="index.html#fields" class="num" data-n="02">领域</a>
+      <div class="nav-drop">
+        <button class="nav-drop-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="n">03</span>综合<span class="caret">▼</span></button>
+        <div class="nav-drop-menu">
+          <a href="works-railway.html" class="num" data-n="03·1">铁路技术</a>
+          <a href="works-aviation.html" class="num" data-n="03·2">航空爱好</a>
+          <a href="works-satcom.html" class="num" data-n="03·3">U/V 卫星通讯</a>
+          <a href="works-psych.html" class="num" data-n="03·4">实验趣味测试</a>
+          <a href="works-admin.html" class="num here" data-n="03·5" aria-current="page">综合管理</a>
+        </div>
+      </div>
+      <div class="nav-drop">
+        <button class="nav-drop-btn" type="button" aria-haspopup="true" aria-expanded="false"><span class="n">04</span>作品<span class="caret">▼</span></button>
+        <div class="nav-drop-menu">
+          <a href="works-images.html" class="num" data-n="04·1">AIGC 图片作品</a>
+          <a href="works-literature.html" class="num" data-n="04·2">文学原创作品</a>
+          <a href="works-ai.html" class="num" data-n="04·3">AI 项目展示</a>
+          <a href="works-music.html" class="num" data-n="04·4">AIGC 音乐作品</a>
+        </div>
+      </div>
+      <div class="nav-drop">
+        <button class="nav-drop-btn" type="button" aria-haspopup="true" aria-expanded="false">其他<span class="caret">▼</span></button>
+        <div class="nav-drop-menu">
+          <a href="index.html#notes" class="num" data-n="05">站点日志</a>
+          <a href="links.html" class="num" data-n="06">相关链接</a>
+          <a href="friends.html" class="num" data-n="07">友情链接</a>
+          <a href="about.html" class="num" data-n="08">说明</a>
+          <a href="letters/index.html" class="num" data-n="09">留信</a>
+        </div>
+      </div>
+      <a class="nav-github keep" href="https://github.com/wanderwrs" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section id="admin">
+    <div class="wrap">
+      <div class="sec-head reveal"><span class="no">03 · 5</span><h2>综合管理</h2></div>
+      <p class="works-lead reveal">「道桥算典」微信小程序的云端权限管理台：账号版本授权、批量授权、兑换码发放与作废、小程序通告栏与版本升级申请审核。接口地址与管理密钥由部署时提供，密钥仅保存在本机浏览器，不落站内任何代码。</p>
+
+      <!-- 访问闸 -->
+      <div class="gate reveal" id="admGate">
+        <h3>综合管理台 · 访问验证</h3>
+        <p class="gate-sub">本模块仅面向授权访问，请输入账号、密码与谷歌身份验证器的实时动态口令。</p>
+        <form id="admLoginForm" autocomplete="off">
+          <label for="acc">账号</label>
+          <input type="text" id="acc" name="acc" required>
+          <label for="pwd">密码</label>
+          <input type="password" id="pwd" name="pwd" required>
+          <label for="totp">动态口令（6 位 · 30 秒刷新）</label>
+          <div class="code-row">
+            <input type="text" id="totp" name="totp" inputmode="numeric" maxlength="6" required>
+          </div>
+          <button type="submit" class="btn-login" id="btnLogin">验证并进入</button>
+          <div class="gate-err" id="gateErr" role="alert"></div>
+        </form>
+        <p class="gate-note">说明：本站为纯静态托管，访问闸为演示级防护（凭据以哈希比对、口令本地校验），用于挡住随手访客，请勿视作强安全边界。每次打开或刷新本页均需重新验证；连续输错 5 次将锁定 60 秒。</p>
+      </div>
+
+      <!-- 解锁后的管理台 -->
+      <div id="admContent" style="display:none;">
+        <div class="adm">
+
+          <!-- 连接设置 -->
+          <div class="card">
+            <h2>① 连接设置（首次填写，自动记住）</h2>
+            <div class="row">
+              <label>接口地址</label><input id="apiUrl" style="flex:1;min-width:280px" placeholder="云函数 HTTP 访问地址，如 https://xxx.service.tcloudbase.com/admin">
+              <label>管理密钥</label><input id="apiKey" type="password" style="width:180px" placeholder="ADMIN_KEY">
+              <button class="ghost" onclick="saveCfg()">保存连接</button>
+              <button class="ghost" onclick="ping()">测试连接</button>
+            </div>
+            <div class="hint">接口地址与管理密钥由部署时提供；密钥仅保存在本机浏览器 localStorage。</div>
+          </div>
+
+          <div class="grid3">
+            <!-- 单个授权 -->
+            <div class="card">
+              <h2>② 单个授权</h2>
+              <label>UID</label><input id="u1" style="width:180px" placeholder="如 DQMWUMVFH5TGLD"><br>
+              <button class="ghost" onclick="findUser()">查询该账号</button>
+              <div id="u1info" class="kv"></div>
+              <label>版本</label>
+              <select id="u1ver">
+                <option value="pro">专业版</option>
+                <option value="edu">教育版</option>
+                <option value="mass">大众版（降回）</option>
+              </select>
+              <label>时长</label>
+              <select id="u1dur">
+                <option value="quarter">一季度(92天)</option>
+                <option value="half">半年(182天)</option>
+                <option value="year" selected>一年(365天)</option>
+                <option value="forever">永久</option>
+                <option value="custom">自定义天数</option>
+              </select>
+              <input id="u1days" style="width:80px" placeholder="天数" disabled>
+              <br><button onclick="grantOne()">立即授权</button>
+            </div>
+
+            <!-- 批量授权 -->
+            <div class="card">
+              <h2>③ 批量授权</h2>
+              <textarea id="batch" placeholder="每行一条：UID,版本,天数&#10;版本填 pro/edu/mass；天数可留空（pro默认365，edu默认1460，mass忽略）&#10;例：DQMWUMVFH5TGLD,pro,365&#10;     DQABCD12345678,edu,"></textarea>
+              <div class="row">
+                <button onclick="grantBatch()">开始批量处理</button>
+                <button class="ghost" onclick="exportResults()">导出结果</button>
+              </div>
+              <div class="hint">逐条处理，单条失败不影响后续；结果在日志与结果表中。</div>
+              <div id="batchTable"></div>
+            </div>
+
+            <!-- 兑换码 -->
+            <div class="card">
+              <h2>④ 兑换码</h2>
+              <label>类型</label>
+              <select id="cType">
+                <option value="pro">专业版</option>
+                <option value="edu">教育版</option>
+              </select>
+              <label>时长</label>
+              <select id="cDur">
+                <option value="quarter">一季度</option>
+                <option value="half">半年</option>
+                <option value="year" selected>一年</option>
+                <option value="forever">永久</option>
+                <option value="custom">自定义</option>
+              </select>
+              <input id="cDays" style="width:70px" placeholder="天" disabled><br>
+              <label>绑定UID(可空)</label><input id="cUid" style="width:170px" placeholder="留空=通用码">
+              <label>数量</label><input id="cCount" type="number" value="1" min="1" max="100" style="width:60px">
+              <br><button onclick="genCode()">生成兑换码</button>
+              <button class="ghost" onclick="listCodes()">查看最近发放</button>
+              <div id="codesOut" class="kv"></div>
+              <div class="row" style="margin-top:6px">
+                <label>作废哈希</label><input id="rvHash" style="flex:1;min-width:150px" placeholder="codeHash（可从最近发放复制完整哈希）">
+                <button class="danger" onclick="revoke()">作废</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 通告栏 -->
+          <div class="card">
+            <h2>通告栏</h2>
+            <div class="hint">发布后显示在小程序首页顶部，用户可关闭该条（发布新通告会重新弹出）。</div>
+            <textarea id="noticeText" style="width:100%;height:80px" maxlength="500" placeholder="通告内容（最多500字）"></textarea>
+            <div class="row" style="margin-top:6px">
+              <button onclick="publishNotice(true)">发布通告</button>
+              <button class="ghost" onclick="loadNotice()">读取当前</button>
+              <button class="danger" onclick="publishNotice(false)">关闭通告</button>
+            </div>
+            <div id="noticeOut" class="kv"></div>
+          </div>
+
+          <!-- 升级申请 -->
+          <div class="card">
+            <h2>版本升级申请</h2>
+            <div class="row">
+              <select id="reqStatus" style="width:120px">
+                <option value="pending">待审核</option>
+                <option value="approved">已通过</option>
+                <option value="rejected">未通过</option>
+                <option value="">全部</option>
+              </select>
+              <button onclick="loadRequests()">刷新列表</button>
+            </div>
+            <div id="reqOut" class="kv">尚无数据（点「刷新列表」）。</div>
+          </div>
+
+          <!-- 日志 -->
+          <div class="card">
+            <h2>运行日志</h2>
+            <div id="log">就绪。</div>
+          </div>
+        </div>
+
+        <div class="adm-actions">
+          <button class="btn-logout" id="btnLogout">退出本次访问</button>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>© 2026 Wanderers.小石头 · <a href="index.html">返回主页</a> · <a href="https://icp.gov.moe/?keyword=20261208" target="_blank" rel="noopener">萌ICP备20261208号</a></p>
+  </div>
+</footer>
+
+<script>
+  (function () {
+    var els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) {
+      els.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.12 });
+    els.forEach(function (el) { io.observe(el); });
+  })();
+
+  document.querySelectorAll('.nav-drop').forEach(function (drop) {
+    var btn = drop.querySelector('.nav-drop-btn');
+    function setOpen(open) {
+      drop.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setOpen(!drop.classList.contains('open'));
+    });
+    document.addEventListener('click', function (e) {
+      if (!drop.contains(e.target)) setOpen(false);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') setOpen(false);
+    });
+    drop.querySelectorAll('.nav-drop-menu a').forEach(function (a) {
+      a.addEventListener('click', function () { setOpen(false); });
+    });
+  });
+</script>
+
+<script>
+  /* ================= 访问闸：账号 + 密码 + TOTP（演示级，全本地校验） ================= */
+  var ADM_AUTH = {
+    accHash: "3d82d659c8d151d34c9022ef52afbc0c83d0869d3630fd4f82ba8d424c390154",
+    pwdHash: "ae31e3601d4d24abdd244706b97b17740c9a14ed45ae3a617ae6a1c9eb137001",
+    totpSecret: "FUXW4744NK2RADE4XVTB"
+  };
+
+  function sha256Hex(str) {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)).then(function (buf) {
+      var arr = new Uint8Array(buf), out = '';
+      for (var i = 0; i < arr.length; i++) out += ('0' + arr[i].toString(16)).slice(-2);
+      return out;
+    });
+  }
+
+  function b32decode(s) {
+    s = (s || '').replace(/=+$/, '').toUpperCase();
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', bits = 0, val = 0, out = [];
+    for (var i = 0; i < s.length; i++) {
+      var idx = A.indexOf(s.charAt(i));
+      if (idx < 0) continue;
+      val = (val << 5) | idx; bits += 5;
+      if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    }
+    return new Uint8Array(out);
+  }
+
+  function totpCode(secret, counter) {
+    var key = b32decode(secret);
+    var buf = new ArrayBuffer(8), dv = new DataView(buf);
+    dv.setUint32(0, Math.floor(counter / 4294967296));
+    dv.setUint32(4, counter >>> 0);
+    return crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']).then(function (k) {
+      return crypto.subtle.sign('HMAC', k, new Uint8Array(buf));
+    }).then(function (sig) {
+      var s = new Uint8Array(sig), off = s[19] & 15;
+      var code = ((s[off] & 127) << 24) | (s[off + 1] << 16) | (s[off + 2] << 8) | s[off + 3];
+      return ('00000' + (code % 1000000)).slice(-6);
+    });
+  }
+
+  function verifyTotp(code) {
+    var t = Math.floor(Date.now() / 1000), base = Math.floor(t / 30), checks = [];
+    for (var i = -1; i <= 1; i++) checks.push(totpCode(ADM_AUTH.totpSecret, base + i));
+    return Promise.all(checks).then(function (cs) { return cs.indexOf(code) !== -1; });
+  }
+
+  var gateErr = document.getElementById('gateErr');
+  var btnLogin = document.getElementById('btnLogin');
+  var failCount = parseInt(sessionStorage.getItem('adm_fails') || '0', 10);
+  var lockUntil = parseInt(sessionStorage.getItem('adm_lock') || '0', 10);
+
+  function setLockUI() {
+    var left = lockUntil - Date.now();
+    if (left > 0) {
+      btnLogin.disabled = true;
+      gateErr.textContent = '尝试次数过多，已锁定 ' + Math.ceil(left / 1000) + ' 秒。';
+      setTimeout(setLockUI, 500);
+      return false;
+    }
+    btnLogin.disabled = false;
+    return true;
+  }
+
+  function unlock() {
+    document.getElementById('admGate').style.display = 'none';
+    document.getElementById('admContent').style.display = 'block';
+  }
+
+  document.getElementById('admLoginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!setLockUI() || btnLogin.disabled) return;
+    var acc = document.getElementById('acc').value.trim();
+    var pwd = document.getElementById('pwd').value;
+    var code = document.getElementById('totp').value.replace(/\D/g, '');
+    if (code.length !== 6) { gateErr.textContent = '动态口令应为 6 位数字。'; return; }
+    btnLogin.disabled = true;
+    Promise.all([sha256Hex(acc), sha256Hex(pwd), verifyTotp(code)]).then(function (r) {
+      if (r[0] === ADM_AUTH.accHash && r[1] === ADM_AUTH.pwdHash && r[2]) {
+        unlock();
+      } else {
+        failCount++;
+        sessionStorage.setItem('adm_fails', failCount);
+        if (failCount >= 5) {
+          lockUntil = Date.now() + 60000;
+          sessionStorage.setItem('adm_lock', lockUntil);
+          failCount = 0;
+          sessionStorage.setItem('adm_fails', '0');
+          setLockUI();
+        } else {
+          var wrong = (r[0] !== ADM_AUTH.accHash || r[1] !== ADM_AUTH.pwdHash) ? '账号、密码或' : '';
+          gateErr.textContent = wrong + '动态口令不正确（剩余 ' + (5 - failCount) + ' 次机会）。';
+          btnLogin.disabled = false;
+        }
+      }
+    }).catch(function () {
+      gateErr.textContent = '校验组件不可用：请通过 https:// 访问本页（浏览器安全要求）。';
+      btnLogin.disabled = false;
+    });
+  });
+
+  document.getElementById('btnLogout').addEventListener('click', function () {
+    location.reload();
+  });
+
+  /* 每次打开或刷新页面都需完整验证，不保留任何登录记录 */
+  setLockUI();
+</script>
+
+<script>
+/* ================= 道桥算典 · 云端权限管理台 ================= */
+let API = localStorage.getItem('dq_api') || '';
+let KEY = localStorage.getItem('dq_key') || '';
+document.getElementById('apiUrl').value = API;
+document.getElementById('apiKey').value = KEY;
+const $ = id => document.getElementById(id);
+const logBox = $('log');
+function log(msg, cls) {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = new Date().toLocaleTimeString() + '  ' + msg;
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+function saveCfg() {
+  API = $('apiUrl').value.trim().replace(/\/+$/, '');
+  KEY = $('apiKey').value.trim();
+  localStorage.setItem('dq_api', API);
+  localStorage.setItem('dq_key', KEY);
+  log('连接设置已保存。');
+}
+async function call(payload) {
+  if (!API || !KEY) { log('请先填写并保存连接设置（接口地址 + 管理密钥）。', 'err'); return null; }
+  payload.key = KEY;
+  try {
+    const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const data = await res.json();
+    return data;
+  } catch (e) {
+    log('请求失败：' + e.message, 'err');
+    return null;
+  }
+}
+async function ping() {
+  const r = await call({ action: 'listCodes', limit: 1 });
+  if (r) log(r.ok ? '连接成功，云端管理服务正常。' : '云端拒绝：' + (r.error || JSON.stringify(r)), r.ok ? 'ok' : 'err');
+}
+function durVal(sel, daysInput) {
+  return $(sel).value === 'custom' ? Math.max(1, Number($(daysInput).value) || 0) : $(sel).value;
+}
+['cDur'].forEach(id => $(id).addEventListener('change', e => { $('cDays').disabled = e.target.value !== 'custom'; }));
+$('u1dur').addEventListener('change', e => { $('u1days').disabled = e.target.value !== 'custom'; });
+
+async function findUser() {
+  const uid = $('u1').value.trim().toUpperCase();
+  if (!uid) { log('请输入 UID。', 'err'); return; }
+  const r = await call({ action: 'findUser', uid });
+  const box = $('u1info');
+  if (r && r.ok) {
+    const u = r.user;
+    const exp = u.versionExpireAt > 0 ? new Date(u.versionExpireAt).toLocaleDateString() : (u.version === 'mass' ? '—' : '永久');
+    box.innerHTML = '昵称：' + u.nickname + '<br>当前版本：' + u.version + '　到期：' + exp + '<br>积分：' + u.points + '　注册：' + new Date(u.createdAt).toLocaleDateString();
+    log('查询成功：' + uid + ' = ' + u.version, 'ok');
+  } else {
+    box.textContent = '未找到该账号。';
+    log('查询失败：' + (r ? r.error : '网络错误'), 'err');
+  }
+}
+async function grantOne() {
+  const uid = $('u1').value.trim().toUpperCase();
+  if (!uid) { log('请输入 UID。', 'err'); return; }
+  const r = await call({ action: 'grantUser', uid, version: $('u1ver').value, duration: durVal('u1dur', 'u1days') });
+  if (r) log(r.ok ? r.message : '授权失败：' + r.error, r.ok ? 'ok' : 'err');
+}
+let batchResults = [];
+async function grantBatch() {
+  const lines = $('batch').value.split('\n').map(s => s.trim()).filter(s => s && s[0] !== '#');
+  if (!lines.length) { log('批量列表为空。', 'err'); return; }
+  batchResults = [];
+  log('开始批量处理，共 ' + lines.length + ' 条…');
+  for (let i = 0; i < lines.length; i++) {
+    const parts = lines[i].split(/[,，\s]+/);
+    const uid = (parts[0] || '').toUpperCase();
+    const ver = parts[1] || 'pro';
+    let dur = parts[2] || (ver === 'edu' ? 1460 : 365);
+    if (ver === 'mass') dur = 0;
+    dur = dur === '' ? 0 : (isNaN(Number(dur)) ? dur : Number(dur));
+    const r = await call({ action: 'grantUser', uid, version: ver, duration: dur });
+    const row = { uid: uid, version: ver, duration: dur, ok: !!(r && r.ok), msg: r ? (r.ok ? r.message : r.error) : '网络错误' };
+    batchResults.push(row);
+    log('[' + (i + 1) + '/' + lines.length + '] ' + uid + ' → ' + (row.ok ? '成功' : '失败(' + row.msg + ')'), row.ok ? 'ok' : 'err');
+    renderBatch();
+  }
+  log('批量处理完成：成功 ' + batchResults.filter(r => r.ok).length + ' / ' + batchResults.length + '。');
+}
+function renderBatch() {
+  if (!batchResults.length) return;
+  let html = '<table><tr><th>UID</th><th>版本</th><th>天数</th><th>结果</th></tr>';
+  batchResults.forEach(r => {
+    html += '<tr><td>' + r.uid + '</td><td>' + r.version + '</td><td>' + r.duration + '</td><td style="color:' + (r.ok ? '#58C08A' : '#C0392B') + '">' + (r.ok ? '成功' : r.msg) + '</td></tr>';
+  });
+  $('batchTable').innerHTML = html + '</table>';
+}
+function exportResults() {
+  if (!batchResults.length) { log('暂无批量结果可导出。', 'err'); return; }
+  const text = batchResults.map(r => [r.uid, r.version, r.duration, r.ok ? '成功' : '失败:' + r.msg].join(',')).join('\n');
+  const blob = new Blob(['\ufeff' + text], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '批量授权结果_' + Date.now() + '.csv';
+  a.click();
+  log('结果已导出 CSV。', 'ok');
+}
+async function genCode() {
+  const r = await call({ action: 'genCode', type: $('cType').value, duration: durVal('cDur', 'cDays'), uid: $('cUid').value.trim().toUpperCase(), count: Math.max(1, Number($('cCount').value) || 1) });
+  if (r && r.ok) {
+    $('codesOut').innerHTML = '<div style="font-family:var(--mono);white-space:pre-wrap;color:var(--accent)">' + r.codes.join('\n') + '</div><div class="hint">' + r.durationDays + ' 天' + (r.boundUid ? ' · 绑定 ' + r.boundUid : ' · 通用码') + '（明文码仅展示这一次，请立即复制发放）</div>';
+    log('生成 ' + r.codes.length + ' 个兑换码成功。', 'ok');
+  } else if (r) {
+    log('生成失败：' + r.error, 'err');
+  }
+}
+async function listCodes() {
+  const r = await call({ action: 'listCodes', limit: 20 });
+  if (r && r.ok) {
+    let html = '<table><tr><th>哈希(脱敏)</th><th>类型</th><th>天数</th><th>绑定UID</th><th>状态</th></tr>';
+    r.list.forEach(c => {
+      const st = c.revoked ? '已作废' : (c.usedBy ? '已用(' + c.usedBy + ')' : '未用');
+      html += '<tr><td>' + c.codeHashMasked + '</td><td>' + c.type + '</td><td>' + (c.durationDays || '—') + '</td><td>' + (c.boundUid || '通用') + '</td><td>' + st + '</td></tr>';
+    });
+    $('codesOut').innerHTML = html + '</table>';
+    log('最近 ' + r.list.length + ' 条兑换码已列出（完整哈希见云数据库 codes 集合）。', 'ok');
+  } else if (r) {
+    log('查询失败：' + r.error, 'err');
+  }
+}
+async function revoke() {
+  const h = $('rvHash').value.trim();
+  if (!h) { log('请输入要作废的 codeHash。', 'err'); return; }
+  const r = await call({ action: 'revokeCode', codeHash: h });
+  if (r) log(r.ok ? r.message : '作废失败：' + r.error, r.ok ? 'ok' : 'err');
+}
+
+/* ===== 通告栏 ===== */
+async function publishNotice(enabled) {
+  const text = $('noticeText').value.trim();
+  if (enabled && !text) { log('通告内容不能为空。', 'err'); return; }
+  const r = await call({ action: 'setNotice', enabled: enabled, text: text });
+  if (r && r.ok) {
+    log(r.message + (enabled ? '（小程序首页下次启动即展示）' : ''), 'ok');
+    $('noticeOut').innerHTML = enabled ? '当前通告：' + text : '通告已关闭。';
+  } else if (r) {
+    log('发布失败：' + r.error, 'err');
+  }
+}
+async function loadNotice() {
+  const r = await call({ action: 'getConfig' });
+  if (r && r.ok) {
+    const c = r.config;
+    $('noticeText').value = c.noticeText || '';
+    $('noticeOut').innerHTML = c.noticeEnabled
+      ? '当前状态：<b style="color:var(--accent)">已启用</b>（发布于 ' + new Date(c.noticeAt).toLocaleString() + '）'
+      : '当前状态：<b style="color:var(--ink-2)">已关闭</b>';
+    log('配置读取成功：注册总人数见首页；广告开关=' + (c.adEnabled ? '开' : '关') + '，内容版本 V' + c.contentVersion, 'ok');
+  } else if (r) {
+    log('读取失败：' + r.error, 'err');
+  }
+}
+
+/* ===== 升级申请 ===== */
+async function loadRequests() {
+  const st = $('reqStatus').value;
+  const r = await call({ action: 'listRequests', status: st, limit: 50 });
+  if (!(r && r.ok)) { if (r) log('查询失败：' + r.error, 'err'); return; }
+  const list = r.list || [];
+  if (list.length === 0) {
+    $('reqOut').textContent = st === 'pending' ? '没有待审核的申请。' : '该筛选下暂无记录。';
+    log('申请列表已刷新（待审核 ' + r.pendingCount + ' 条）。', 'ok');
+    return;
+  }
+  let html = '<table><tr><th>UID</th><th>昵称</th><th>目标</th><th>理由</th><th>时间</th><th>状态</th><th>操作</th></tr>';
+  list.forEach(x => {
+    const stTxt = x.status === 'pending' ? '待审核' : (x.status === 'approved' ? '已通过' : '未通过');
+    const act = x.status === 'pending'
+      ? '<input id="dur_' + x._id + '" value="' + (x.target === 'edu' ? 1460 : 365) + '" style="width:60px" title="批准天数"> 天 ' +
+        '<button onclick="approveReq(\'' + x._id + '\')">批准</button> ' +
+        '<button class="danger" onclick="rejectReq(\'' + x._id + '\')">拒绝</button>'
+      : (x.note ? '备注：' + x.note : '—');
+    html += '<tr><td>' + x.uid + '</td><td>' + (x.nickname || '') + '</td><td>' + x.target + '</td><td>' +
+      (x.reason || '') + '</td><td>' + new Date(x.createdAt).toLocaleString() + '</td><td>' + stTxt + '</td><td>' + act + '</td></tr>';
+  });
+  $('reqOut').innerHTML = html + '</table>';
+  log('申请列表已刷新：' + list.length + ' 条（待审核 ' + r.pendingCount + ' 条）。', 'ok');
+}
+async function approveReq(id) {
+  const days = Math.max(1, Math.min(3650, Number(document.getElementById('dur_' + id).value) || 365));
+  const r = await call({ action: 'handleRequest', id: id, approve: true, duration: days });
+  if (r) { log(r.ok ? r.message : '批准失败：' + r.error, r.ok ? 'ok' : 'err'); if (r.ok) loadRequests(); }
+}
+async function rejectReq(id) {
+  const r = await call({ action: 'handleRequest', id: id, approve: false, note: '' });
+  if (r) { log(r.ok ? r.message : '操作失败：' + r.error, r.ok ? 'ok' : 'err'); if (r.ok) loadRequests(); }
+}
+
+log('管理台已加载。' + (API ? '检测到已保存的连接，可点「测试连接」。' : '请先填写连接设置。'));
+</script>
+
+<script>
+/* 全站增强：夜航切换 · 阅读进度 · 返回顶部（wx-enhance） */
+(function () {
+  var de = document.documentElement;
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'theme-btn';
+  btn.title = '切换 夜航 / 白昼 主题';
+  var setIcon = function () { btn.textContent = de.getAttribute('data-theme') === 'dark' ? '☀' : '☾'; };
+  btn.addEventListener('click', function () {
+    var next = de.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    if (next === 'dark') { de.setAttribute('data-theme', 'dark'); } else { de.removeAttribute('data-theme'); }
+    try { localStorage.setItem('wxTheme', next); } catch (e) {}
+    setIcon();
+  });
+  setIcon();
+  var nav = document.querySelector('.nav-links') || document.querySelector('.topbar-inner');
+  if (nav) { nav.appendChild(btn); }
+  var prog = document.createElement('i');
+  prog.className = 'read-progress';
+  document.body.appendChild(prog);
+  var top = document.createElement('button');
+  top.type = 'button';
+  top.className = 'back-top';
+  top.title = '返回顶部';
+  top.textContent = '↑';
+  top.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.body.appendChild(top);
+  var upd = function () {
+    var h = document.documentElement;
+    var max = h.scrollHeight - h.clientHeight;
+    prog.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+    if (h.scrollTop > 600) { top.classList.add('show'); } else { top.classList.remove('show'); }
+  };
+  window.addEventListener('scroll', upd, { passive: true });
+  window.addEventListener('resize', upd);
+  upd();
+})();
+</script>
+</body>
+</html>
