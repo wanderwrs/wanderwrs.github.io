@@ -304,15 +304,19 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
       <!-- 访问闸 -->
       <div class="gate reveal" id="admGate">
         <h3>综合管理台 · 访问验证</h3>
-        <p class="gate-sub">本模块仅面向授权访问，请输入账号、密码与谷歌身份验证器的实时动态口令。</p>
+        <p class="gate-sub">本模块仅面向授权访问，请输入账号、密码与两个动态口令（两码须同时正确）。</p>
         <form id="admLoginForm" autocomplete="off">
           <label for="acc">账号</label>
           <input type="text" id="acc" name="acc" required>
           <label for="pwd">密码</label>
           <input type="password" id="pwd" name="pwd" required>
-          <label for="totp">动态口令（6 位 · 30 秒刷新）</label>
+          <label for="totp">动态口令 ①（6 位 · 30 秒刷新）</label>
           <div class="code-row">
             <input type="text" id="totp" name="totp" inputmode="numeric" maxlength="6" required>
+          </div>
+          <label for="totp2">动态口令 ②（6 位 · 30 秒刷新）</label>
+          <div class="code-row">
+            <input type="text" id="totp2" name="totp2" inputmode="numeric" maxlength="6" required>
           </div>
           <button type="submit" class="btn-login" id="btnLogin">验证并进入</button>
           <div class="gate-err" id="gateErr" role="alert"></div>
@@ -532,12 +536,9 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
     });
   }
 
-  function verifyTotp(code) {
+  function verifyTotp(code, secret) {
     var t = Math.floor(Date.now() / 1000), base = Math.floor(t / 30), checks = [];
-    for (var i = -1; i <= 1; i++) {
-      checks.push(totpCode(ADM_AUTH.totpSecret, base + i));
-      checks.push(totpCode(ADM_AUTH.totpSecretAlt, base + i));
-    }
+    for (var i = -1; i <= 1; i++) checks.push(totpCode(secret, base + i));
     return Promise.all(checks).then(function (cs) { return cs.indexOf(code) !== -1; });
   }
 
@@ -569,10 +570,11 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
     var acc = document.getElementById('acc').value.trim();
     var pwd = document.getElementById('pwd').value;
     var code = document.getElementById('totp').value.replace(/\D/g, '');
-    if (code.length !== 6) { gateErr.textContent = '动态口令应为 6 位数字。'; return; }
+    var code2 = document.getElementById('totp2').value.replace(/\D/g, '');
+    if (code.length !== 6 || code2.length !== 6) { gateErr.textContent = '两个动态口令均应为 6 位数字。'; return; }
     btnLogin.disabled = true;
-    Promise.all([sha256Hex(acc), sha256Hex(pwd), verifyTotp(code)]).then(function (r) {
-      if (r[0] === ADM_AUTH.accHash && r[1] === ADM_AUTH.pwdHash && r[2]) {
+    Promise.all([sha256Hex(acc), sha256Hex(pwd), verifyTotp(code, ADM_AUTH.totpSecret), verifyTotp(code2, ADM_AUTH.totpSecretAlt)]).then(function (r) {
+      if (r[0] === ADM_AUTH.accHash && r[1] === ADM_AUTH.pwdHash && r[2] && r[3]) {
         unlock();
       } else {
         failCount++;
@@ -585,7 +587,7 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
           setLockUI();
         } else {
           var wrong = (r[0] !== ADM_AUTH.accHash || r[1] !== ADM_AUTH.pwdHash) ? '账号、密码或' : '';
-          gateErr.textContent = wrong + '动态口令不正确（剩余 ' + (5 - failCount) + ' 次机会）。';
+          gateErr.textContent = wrong + '动态口令不正确（两码须同时正确，剩余 ' + (5 - failCount) + ' 次机会）。';
           btnLogin.disabled = false;
         }
       }
