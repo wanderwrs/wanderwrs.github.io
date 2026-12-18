@@ -131,6 +131,8 @@
   .gate .btn-login[disabled] { opacity: 0.5; cursor: not-allowed; }
   .gate .gate-err { min-height: 20px; margin-top: 12px; font-size: 0.84rem; color: #C53030; }
   .gate .gate-note { margin-top: 14px; font-size: 0.74rem; color: var(--ink-2); opacity: 0.8; }
+  .gate .adm-suspend { margin-top: 16px; padding: 12px 14px; border: 1px dashed #C53030; border-radius: 8px; background: rgba(197, 48, 48, 0.06); font-size: 0.8rem; color: var(--ink); line-height: 1.8; }
+  .gate .adm-suspend p + p { margin-top: 4px; color: var(--ink-2); }
 
   /* ---------- 权限管理台（解锁后） ---------- */
   .adm .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px 24px; margin-bottom: 14px; box-shadow: 0 6px 20px rgba(35, 48, 42, 0.06); }
@@ -321,7 +323,11 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
           <button type="submit" class="btn-login" id="btnLogin">验证并进入</button>
           <div class="gate-err" id="gateErr" role="alert"></div>
         </form>
-        <p class="gate-note">说明：本站为纯静态托管，访问闸为演示级防护（凭据以哈希比对、口令本地校验），用于挡住随手访客，请勿视作强安全边界。每次打开或刷新本页均需重新验证；连续输错 5 次将锁定 60 秒。</p>
+        <div class="adm-suspend" id="admSuspend" hidden>
+          <p><b>验证连续错误已达上限，本管理台已暂停使用，此浏览器无法再次登录。</b></p>
+          <p>恢复方式：由站主手动通过 AI 重新部署本页（翻新验证纪元）后自动解锁。</p>
+        </div>
+        <p class="gate-note">说明：本站为纯静态托管，访问闸为演示级防护（凭据以哈希比对、口令本地校验），用于挡住随手访客，请勿视作强安全边界。每次打开或刷新本页均需重新验证；连续输错 3 次将永久停用本浏览器的访问资格，恢复需站主手动重新部署。</p>
       </div>
 
       <!-- 解锁后的管理台 -->
@@ -542,21 +548,25 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
     return Promise.all(checks).then(function (cs) { return cs.indexOf(code) !== -1; });
   }
 
+  /* 永久停用纪元：连错 3 次锁定本浏览器；恢复 = 站主通过 AI 重新部署翻新此版本号 */
+  var ADM_EPOCH = 'v1';
+  var FAIL_KEY = 'adm_fails_' + ADM_EPOCH;
+  var LOCK_KEY = 'adm_lock_' + ADM_EPOCH;
   var gateErr = document.getElementById('gateErr');
   var btnLogin = document.getElementById('btnLogin');
-  var failCount = parseInt(sessionStorage.getItem('adm_fails') || '0', 10);
-  var lockUntil = parseInt(sessionStorage.getItem('adm_lock') || '0', 10);
+  var failCount = 0;
+  var locked = false;
+  try {
+    locked = localStorage.getItem(LOCK_KEY) === '1';
+    failCount = parseInt(localStorage.getItem(FAIL_KEY) || '0', 10) || 0;
+  } catch (e) {}
 
-  function setLockUI() {
-    var left = lockUntil - Date.now();
-    if (left > 0) {
-      btnLogin.disabled = true;
-      gateErr.textContent = '尝试次数过多，已锁定 ' + Math.ceil(left / 1000) + ' 秒。';
-      setTimeout(setLockUI, 500);
-      return false;
-    }
-    btnLogin.disabled = false;
-    return true;
+  function showSuspended() {
+    var form = document.getElementById('admLoginForm');
+    var note = document.getElementById('admSuspend');
+    form.style.display = 'none';
+    if (note) note.hidden = false;
+    gateErr.textContent = '';
   }
 
   function unlock() {
@@ -566,7 +576,7 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 
   document.getElementById('admLoginForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!setLockUI() || btnLogin.disabled) return;
+    if (locked) return;
     var acc = document.getElementById('acc').value.trim();
     var pwd = document.getElementById('pwd').value;
     var code = document.getElementById('totp').value.replace(/\D/g, '');
@@ -575,19 +585,19 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
     btnLogin.disabled = true;
     Promise.all([sha256Hex(acc), sha256Hex(pwd), verifyTotp(code, ADM_AUTH.totpSecret), verifyTotp(code2, ADM_AUTH.totpSecretAlt)]).then(function (r) {
       if (r[0] === ADM_AUTH.accHash && r[1] === ADM_AUTH.pwdHash && r[2] && r[3]) {
+        failCount = 0;
+        try { localStorage.setItem(FAIL_KEY, '0'); } catch (e) {}
         unlock();
       } else {
         failCount++;
-        sessionStorage.setItem('adm_fails', failCount);
-        if (failCount >= 5) {
-          lockUntil = Date.now() + 60000;
-          sessionStorage.setItem('adm_lock', lockUntil);
-          failCount = 0;
-          sessionStorage.setItem('adm_fails', '0');
-          setLockUI();
+        try { localStorage.setItem(FAIL_KEY, String(failCount)); } catch (e) {}
+        if (failCount >= 3) {
+          locked = true;
+          try { localStorage.setItem(LOCK_KEY, '1'); } catch (e) {}
+          showSuspended();
         } else {
           var wrong = (r[0] !== ADM_AUTH.accHash || r[1] !== ADM_AUTH.pwdHash) ? '账号、密码或' : '';
-          gateErr.textContent = wrong + '动态口令不正确（两码须同时正确，剩余 ' + (5 - failCount) + ' 次机会）。';
+          gateErr.textContent = wrong + '动态口令不正确（四项须同时正确；连错 3 次将永久停用，剩余 ' + (3 - failCount) + ' 次机会）。';
           btnLogin.disabled = false;
         }
       }
@@ -601,8 +611,8 @@ html[data-theme="dark"] .gate { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
     location.reload();
   });
 
-  /* 每次打开或刷新页面都需完整验证，不保留任何登录记录 */
-  setLockUI();
+  /* 每次打开或刷新页面都需完整验证，不保留任何登录记录；已停用的浏览器直接进入停用态 */
+  if (locked) showSuspended();
 </script>
 
 <script>
